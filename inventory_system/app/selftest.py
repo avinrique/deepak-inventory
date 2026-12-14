@@ -12,6 +12,10 @@ and an .xlsx through the export module. Services are stubs, so nothing here
 touches a database — page constructors defer their loading to Workers, which
 this never starts.
 
+With --database-check-dir it also runs the first-run database setup against
+the bundled server, because that is the one thing the checks above cannot
+prove: that the migrations actually *execute* from inside the bundle.
+
 With --screenshot-dir it also saves a PNG per screen, which is how the DPI
 matrix in CI produces something a human can actually look at.
 """
@@ -223,6 +227,50 @@ def _check_drivers(check: _Check) -> None:
               .hash_password("self-test-password")[:7])
 
 
+def _check_database(check: _Check, directory: Path) -> None:
+    """Runs the first-run database setup inside this process, for real.
+
+    Everything above proves the packaged build can *find* its migrations
+    (alembic.ini and migrations/ are present, the head revision parses). That
+    is not the same as being able to *run* them: executing migrations/env.py
+    and every revision file imports the app's models, SQLAlchemy dialects and
+    alembic internals, and a hidden import the PyInstaller analyser missed
+    only shows up when they are executed. A fresh install fails on exactly
+    that, at the setup wizard, with a generic message. scripts/
+    check_local_server.py covers the same cycle but from the source tree, so
+    it cannot see a packaging defect.
+
+    Uses the bundled server on a throwaway data directory, never the user's
+    own, and stops it afterwards. Opt-in (--database-check-dir) because
+    initdb takes a while and the DPI-matrix runs do not need it.
+    """
+    from app.config import store
+    from app.database import bootstrap, local_server
+    from app.database.schema_check import check_schema_version
+
+    directory.mkdir(parents=True, exist_ok=True)
+    (directory / "logs").mkdir(exist_ok=True)
+    # Same rebinding as scripts/check_local_server.py: these modules imported
+    # the functions by name, so patching app.core.paths would not reach them.
+    local_server.data_dir = lambda: directory
+    local_server.logs_dir = lambda: directory / "logs"
+    store.config_file = lambda: directory / "config.json"
+
+    try:
+        dsn = check.run("database: start the bundled server",
+                        local_server.ensure_running)
+        if dsn is None:
+            return
+        check.run("database: run every migration", lambda: bootstrap.initialize(dsn))
+        check.run("database: schema is at head", check_schema_version)
+        check.run("database: create the first owner",
+                  lambda: bootstrap.create_first_owner(
+                      organization_name="Self Test", full_name="Self Test",
+                      email="selftest@example.com", password="self-test-password-1"))
+    finally:
+        local_server.stop()
+
+
 def _screenshot(widget: QWidget, path: Path) -> None:
     try:
         widget.resize(widget.sizeHint())
@@ -232,12 +280,16 @@ def _screenshot(widget: QWidget, path: Path) -> None:
 
 
 def run_self_test(app: QApplication, screenshot_dir: str | None = None,
-                  report_path: str | None = None) -> int:
+                  report_path: str | None = None,
+                  database_check_dir: str | None = None) -> int:
     """Returns 0 when everything a packaged build needs is present and works.
 
     ``report_path`` receives the same lines that would go to stdout. CI uses
     it because the packaged executable is windowed: it has no console to
     print to, so a report file is the only way its result can be read.
+
+    ``database_check_dir`` additionally runs the first-run database setup
+    (server, migrations, owner) against a throwaway data directory there.
     """
     directory = Path(screenshot_dir) if screenshot_dir else None
     if directory is not None:
@@ -256,6 +308,8 @@ def run_self_test(app: QApplication, screenshot_dir: str | None = None,
     _check_reporting(check)
     _check_pages(check, directory)
     _check_windows(check, directory)
+    if database_check_dir:
+        _check_database(check, Path(database_check_dir))
 
     check.say(f"{check.passed} passed, {len(check.failures)} failed")
     for failure in check.failures:

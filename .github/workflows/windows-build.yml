@@ -230,7 +230,12 @@ jobs:
         # The heart of this workflow. Runs the built .exe — not the source —
         # and checks that it can load both stylesheets, find alembic.ini and
         # the migration scripts, import psycopg/openpyxl/argon2, render a PDF
-        # and a spreadsheet, and construct every page and window.
+        # and a spreadsheet, and construct every page and window. It also
+        # runs the first-run database setup from inside the bundle (start the
+        # bundled server, run every migration, create an owner), which is
+        # what catches a migration that can be found but cannot execute.
+        # --database-check-dir is under RUNNER_TEMP for the same elevated-
+        # token reason as the localdb check above.
         #
         # Start-Process -Wait -PassThru, not "& the.exe". The application is
         # built windowed (console=False), and PowerShell does not wait for a
@@ -241,7 +246,7 @@ jobs:
         run: |
           $exe = ".\dist\InventoryManagementSystem\InventoryManagementSystem.exe"
           $process = Start-Process -FilePath $exe `
-            -ArgumentList '--self-test','--report','selftest-report.txt' `
+            -ArgumentList '--self-test','--report','selftest-report.txt','--database-check-dir',(Join-Path $env:RUNNER_TEMP 'selftest-db') `
             -Wait -PassThru -NoNewWindow
           if (Test-Path selftest-report.txt) {
             Get-Content selftest-report.txt | ForEach-Object { Write-Host $_ }

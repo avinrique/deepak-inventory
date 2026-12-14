@@ -375,6 +375,10 @@ def _parse_args(argv: list[str]) -> argparse.Namespace:
                              "Used to verify a packaged build.")
     parser.add_argument("--screenshot-dir", metavar="DIR",
                         help="With --self-test, save a PNG of every screen here.")
+    parser.add_argument("--database-check-dir", metavar="DIR",
+                        help="With --self-test, also run the first-run database "
+                             "setup (bundled server, migrations, owner) using DIR "
+                             "as a throwaway data directory.")
     parser.add_argument("--report", metavar="FILE",
                         help="With --self-test, write the results here. A packaged "
                              "build is windowed and has no console, so this is the "
@@ -404,7 +408,8 @@ def main(argv: list[str] | None = None) -> int:
         from app.selftest import run_self_test
 
         return run_self_test(app, screenshot_dir=options.screenshot_dir,
-                             report_path=options.report)
+                             report_path=options.report,
+                             database_check_dir=options.database_check_dir)
 
     # After the --self-test return, deliberately: a diagnostic run must not
     # shut down the server a normally-running copy of the app is using.
