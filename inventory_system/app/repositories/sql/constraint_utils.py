@@ -6,6 +6,7 @@ level pre-check exists — so a caller must be told the write failed
 (a NOT NULL or CHECK violation on the same insert should not be reported as
 "already exists").
 """
+from sqlalchemy import func
 from sqlalchemy.exc import IntegrityError
 
 
@@ -17,3 +18,20 @@ def constraint_name(exc: IntegrityError) -> str | None:
     """
     diag = getattr(exc.orig, "diag", None)
     return getattr(diag, "constraint_name", None) if diag is not None else None
+
+
+def value_in_use(db, model, organization_id, value: str, *, column: str = "name",
+                 exclude_id=None) -> bool:
+    """Case-insensitive "is this name already taken in this organization".
+
+    The unique indexes on these tables compare exactly, so "Shirts" and
+    "shirts" would both be accepted by the database. This is the check that
+    treats them as the same thing; the index stays as the backstop for two
+    writers racing on an identical spelling.
+    """
+    query = db.query(model.id).filter(
+        model.organization_id == organization_id,
+        func.lower(getattr(model, column)) == value.strip().lower())
+    if exclude_id is not None:
+        query = query.filter(model.id != exclude_id)
+    return query.first() is not None

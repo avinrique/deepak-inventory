@@ -37,13 +37,24 @@ def _neutralize_formula(value: str) -> str:
     return value
 
 
+def to_local(value: datetime) -> datetime:
+    """A timezone-aware timestamp as the wall clock on this computer, naive.
+
+    The database stores UTC; showing that as-is put every report 5.5 hours
+    behind for a user in India. Naive values are returned unchanged.
+    """
+    if value.tzinfo is None:
+        return value
+    return value.astimezone().replace(tzinfo=None)
+
+
 def _format_cell(value) -> str:
     if value is None:
         return ""
     if isinstance(value, Decimal):
         return f"{value:,}"
     if isinstance(value, datetime):
-        return value.strftime("%Y-%m-%d %H:%M")
+        return to_local(value).strftime("%Y-%m-%d %H:%M")
     if isinstance(value, date):
         return value.strftime("%Y-%m-%d")
     return str(value)
@@ -57,6 +68,11 @@ def _coerce(value):
     """
     if isinstance(value, Decimal):
         return float(value)
+    if isinstance(value, datetime):
+        # openpyxl refuses timezone-aware datetimes outright, and the Sales
+        # and Purchase reports carry them. Local wall clock, the same reading
+        # the on-screen table and the PDF (_format_cell) show.
+        return to_local(value)
     if isinstance(value, str):
         return _neutralize_formula(value)
     return value

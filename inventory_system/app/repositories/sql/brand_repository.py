@@ -6,7 +6,7 @@ from sqlalchemy.exc import IntegrityError
 from app.core.exceptions import DuplicateBrandNameError
 from app.database.session import get_session
 from app.models import Brand
-from app.repositories.sql.constraint_utils import constraint_name
+from app.repositories.sql.constraint_utils import constraint_name, value_in_use
 from app.schemas.product import BrandCreate, BrandOut
 
 _UNIQUE_NAME_CONSTRAINT = "ix_brands_org_name"
@@ -19,6 +19,8 @@ def _to_out(brand: Brand) -> BrandOut:
 class SqlBrandRepository:
     def create(self, organization_id: uuid.UUID, data: BrandCreate) -> BrandOut:
         with get_session() as db:
+            if value_in_use(db, Brand, organization_id, data.name):
+                raise DuplicateBrandNameError(data.name)
             brand = Brand(organization_id=organization_id, name=data.name,
                          description=data.description)
             db.add(brand)
@@ -36,6 +38,8 @@ class SqlBrandRepository:
             brand = db.get(Brand, brand_id)
             if brand is None or brand.organization_id != organization_id:
                 return None
+            if value_in_use(db, Brand, organization_id, data.name, exclude_id=brand.id):
+                raise DuplicateBrandNameError(data.name)
             brand.name = data.name
             brand.description = data.description
             try:

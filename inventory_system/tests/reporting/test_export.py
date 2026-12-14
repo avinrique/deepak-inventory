@@ -156,3 +156,39 @@ def test_render_html_table_handles_empty_rows():
     html = render_html_table(empty)
     assert "<table>" in html
     assert "0 row(s)" in html
+
+
+def test_export_excel_accepts_timezone_aware_datetimes(tmp_path):
+    """The Sales/Purchase reports carry created_at as tz-aware UTC; openpyxl
+    raises "Excel does not support timezones" on those unless they are
+    normalised first."""
+    result = ReportResult(
+        title="Sales", columns=["Date", "Amount"],
+        rows=[{"Date": datetime(2026, 12, 14, 9, 30, tzinfo=timezone.utc),
+               "Amount": Decimal("10.50")}],
+        generated_at=datetime(2026, 12, 14, tzinfo=timezone.utc))
+
+    path = export_excel(result, str(tmp_path / "r.xlsx"))
+
+    sheet = load_workbook(path).active
+    assert sheet.cell(row=2, column=1).value == \
+        datetime(2026, 12, 14, 9, 30, tzinfo=timezone.utc).astimezone().replace(tzinfo=None)
+
+
+def test_report_times_are_shown_in_local_time_not_utc(monkeypatch):
+    import os
+    import time
+
+    from app.reporting.export import _format_cell
+
+    if not hasattr(time, "tzset"):
+        pytest.skip("needs time.tzset (POSIX)")
+    monkeypatch.setenv("TZ", "Asia/Kolkata")
+    time.tzset()
+    try:
+        shown = _format_cell(datetime(2026, 12, 14, 9, 30, tzinfo=timezone.utc))
+    finally:
+        monkeypatch.undo()
+        time.tzset()
+
+    assert shown == "2026-12-14 15:00"

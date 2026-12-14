@@ -10,6 +10,7 @@ from typing import Any
 
 from PySide6.QtCore import QThreadPool
 from PySide6.QtWidgets import QStackedWidget, QWidget
+from shiboken6 import isValid
 
 from app.database.errors import user_message
 from app.ui.widgets.states import ErrorStateWidget, LoadingStateWidget
@@ -55,6 +56,8 @@ class AsyncContentArea(QStackedWidget):
         QThreadPool.globalInstance().start(worker)
 
     def _on_loaded(self, result: Any, generation: int) -> None:
+        if not isValid(self):
+            return  # the page was closed while this was loading
         if generation != self._generation:
             return  # superseded by a newer reload() — this result is stale
         if self._is_empty(result):
@@ -68,6 +71,8 @@ class AsyncContentArea(QStackedWidget):
         self.setCurrentWidget(self._content_widget)
 
     def _on_error(self, exc: Exception, generation: int) -> None:
+        if not isValid(self):
+            return
         if generation != self._generation:
             return
         _logger.exception("Loading data failed", exc_info=exc)

@@ -8,7 +8,7 @@ from sqlalchemy.exc import IntegrityError
 from app.core.exceptions import DuplicateCategoryNameError
 from app.database.session import get_session
 from app.models import Category
-from app.repositories.sql.constraint_utils import constraint_name
+from app.repositories.sql.constraint_utils import constraint_name, value_in_use
 from app.schemas.product import CategoryCreate, CategoryOut
 
 _UNIQUE_NAME_CONSTRAINT = "ix_categories_org_name"
@@ -21,6 +21,8 @@ def _to_out(category: Category) -> CategoryOut:
 class SqlCategoryRepository:
     def create(self, organization_id: uuid.UUID, data: CategoryCreate) -> CategoryOut:
         with get_session() as db:
+            if value_in_use(db, Category, organization_id, data.name):
+                raise DuplicateCategoryNameError(data.name)
             category = Category(organization_id=organization_id, name=data.name,
                                description=data.description)
             db.add(category)
@@ -38,6 +40,8 @@ class SqlCategoryRepository:
             category = db.get(Category, category_id)
             if category is None or category.organization_id != organization_id:
                 return None
+            if value_in_use(db, Category, organization_id, data.name, exclude_id=category.id):
+                raise DuplicateCategoryNameError(data.name)
             category.name = data.name
             category.description = data.description
             try:

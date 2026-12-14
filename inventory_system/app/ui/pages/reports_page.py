@@ -34,7 +34,8 @@ from PySide6.QtWidgets import (
 )
 
 from app.database.errors import user_message
-from app.reporting.export import _format_cell, export_csv, export_excel, export_pdf, print_report
+from app.reporting.export import (_format_cell, export_csv, export_excel, export_pdf,
+                                  print_report, to_local)
 from app.schemas.product import ProductFilter
 from app.schemas.reporting import ReportFilter, ReportResult
 from app.services.catalog_service import CatalogService
@@ -261,7 +262,7 @@ class ReportsPage(QWidget):
         if result.row_count == 0:
             self._status_label.setText(f"{result.title} — no matching data.")
         else:
-            generated = result.generated_at.strftime("%Y-%m-%d %H:%M")
+            generated = to_local(result.generated_at).strftime("%Y-%m-%d %H:%M")
             self._status_label.setText(
                 f"{result.title} — {result.row_count} row(s), generated {generated}")
 

@@ -350,3 +350,41 @@ def _seed_user(org_id):
         session.add(user)
         session.flush()
         return user.id
+
+
+# -- names that differ only by case are the same name ----------------------#
+
+def test_category_brand_and_unit_names_are_unique_ignoring_case(live_db):
+    import uuid
+
+    from app.core.exceptions import (DuplicateBrandNameError, DuplicateCategoryNameError,
+                                     DuplicateUnitError)
+    from app.models import Organization
+    from app.repositories.sql.brand_repository import SqlBrandRepository
+    from app.repositories.sql.category_repository import SqlCategoryRepository
+    from app.repositories.sql.unit_repository import SqlUnitRepository
+    from app.schemas.product import BrandCreate, CategoryCreate, UnitCreate
+
+    with get_session() as session:
+        org = Organization(name="Acme")
+        session.add(org)
+        session.flush()
+        org_id = org.id
+
+    categories, brands, units = SqlCategoryRepository(), SqlBrandRepository(), SqlUnitRepository()
+    shirts = categories.create(org_id, CategoryCreate(name="Shirts"))
+    brands.create(org_id, BrandCreate(name="Raymond"))
+    units.create(org_id, UnitCreate(name="Piece", abbreviation="pc"))
+
+    with pytest.raises(DuplicateCategoryNameError):
+        categories.create(org_id, CategoryCreate(name="  shirts "))
+    with pytest.raises(DuplicateBrandNameError):
+        brands.create(org_id, BrandCreate(name="RAYMOND"))
+    with pytest.raises(DuplicateUnitError):
+        units.create(org_id, UnitCreate(name="Pieces", abbreviation="PC"))
+
+    other = categories.create(org_id, CategoryCreate(name="Trousers"))
+    with pytest.raises(DuplicateCategoryNameError):
+        categories.update(org_id, other.id, CategoryCreate(name="SHIRTS"))
+    # renaming a row to its own name in a different case is not a clash
+    assert categories.update(org_id, shirts.id, CategoryCreate(name="SHIRTS")).name == "SHIRTS"

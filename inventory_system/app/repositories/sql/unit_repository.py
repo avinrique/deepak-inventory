@@ -6,7 +6,7 @@ from sqlalchemy.exc import IntegrityError
 from app.core.exceptions import DuplicateUnitError
 from app.database.session import get_session
 from app.models import Unit
-from app.repositories.sql.constraint_utils import constraint_name
+from app.repositories.sql.constraint_utils import constraint_name, value_in_use
 from app.schemas.product import UnitCreate, UnitOut
 
 _UNIQUE_CONSTRAINTS = {"ix_units_org_name", "ix_units_org_abbreviation"}
@@ -19,6 +19,10 @@ def _to_out(unit: Unit) -> UnitOut:
 class SqlUnitRepository:
     def create(self, organization_id: uuid.UUID, data: UnitCreate) -> UnitOut:
         with get_session() as db:
+            if (value_in_use(db, Unit, organization_id, data.name)
+                    or value_in_use(db, Unit, organization_id, data.abbreviation,
+                                    column="abbreviation")):
+                raise DuplicateUnitError(data.name)
             unit = Unit(organization_id=organization_id, name=data.name,
                        abbreviation=data.abbreviation)
             db.add(unit)
@@ -36,6 +40,10 @@ class SqlUnitRepository:
             unit = db.get(Unit, unit_id)
             if unit is None or unit.organization_id != organization_id:
                 return None
+            if (value_in_use(db, Unit, organization_id, data.name, exclude_id=unit.id)
+                    or value_in_use(db, Unit, organization_id, data.abbreviation,
+                                    column="abbreviation", exclude_id=unit.id)):
+                raise DuplicateUnitError(data.name)
             unit.name = data.name
             unit.abbreviation = data.abbreviation
             try:
