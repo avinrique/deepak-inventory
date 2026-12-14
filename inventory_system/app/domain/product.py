@@ -5,6 +5,8 @@ source of truth instead of two enums that could drift.
 """
 from datetime import date
 from decimal import Decimal
+
+from app.domain.pricing import precision_errors
 from enum import Enum
 
 
@@ -79,6 +81,9 @@ def validate_product(*, sku: str, name: str, purchase_price: Decimal,
         errors.append("Excise percent must be between 0 and 100.")
     if minimum_stock_level < 0:
         errors.append("Minimum stock level (re-order point) cannot be negative.")
+    errors.extend(precision_errors(
+        quantity=None, money={"Purchase price": purchase_price, "Selling price": selling_price},
+        percents={"Tax percent": tax_percent, "Excise percent": excise_percent}))
 
     # Sub-unit/tertiary-unit conversion: the factor is meaningless without
     # a unit to convert to, and vice versa — both or neither. The factor

@@ -388,3 +388,36 @@ def test_category_brand_and_unit_names_are_unique_ignoring_case(live_db):
         categories.update(org_id, other.id, CategoryCreate(name="SHIRTS"))
     # renaming a row to its own name in a different case is not a clash
     assert categories.update(org_id, shirts.id, CategoryCreate(name="SHIRTS")).name == "SHIRTS"
+
+
+def test_deleting_a_category_brand_or_unit_that_products_use_is_a_friendly_error(live_db):
+    from app.core.exceptions import ResourceInUseError
+    from app.repositories.sql.brand_repository import SqlBrandRepository
+    from app.repositories.sql.category_repository import SqlCategoryRepository
+    from app.schemas.product import BrandCreate, CategoryCreate
+
+    with get_session() as session:
+        org = Organization(name="Acme")
+        session.add(org)
+        session.flush()
+        unit = Unit(organization_id=org.id, name="Piece", abbreviation="pc")
+        session.add(unit)
+        session.flush()
+        org_id, unit_id = org.id, unit.id
+
+    category = SqlCategoryRepository().create(org_id, CategoryCreate(name="Shirts"))
+    brand = SqlBrandRepository().create(org_id, BrandCreate(name="Raymond"))
+    SqlProductRepository().create(org_id, ProductCreate(
+        sku="SKU-9", name="Shirt", unit_id=unit_id, category_id=category.id, brand_id=brand.id,
+        purchase_price=Decimal("1"), selling_price=Decimal("2"),
+        tax_percent=Decimal("0"), minimum_stock_level=Decimal("0")))
+
+    with pytest.raises(ResourceInUseError, match="Shirts"):
+        SqlCategoryRepository().delete(org_id, category.id)
+    with pytest.raises(ResourceInUseError, match="Raymond"):
+        SqlBrandRepository().delete(org_id, brand.id)
+    with pytest.raises(ResourceInUseError, match="Piece"):
+        SqlUnitRepository().delete(org_id, unit_id)
+    # an unused one still deletes
+    spare = SqlCategoryRepository().create(org_id, CategoryCreate(name="Spare"))
+    SqlCategoryRepository().delete(org_id, spare.id)

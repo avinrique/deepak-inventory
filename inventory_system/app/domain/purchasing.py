@@ -9,7 +9,8 @@ import re
 from decimal import Decimal
 from enum import Enum
 
-from app.domain.pricing import line_subtotal, line_tax, line_total  # noqa: F401 - re-exported
+from app.domain.pricing import (  # noqa: F401 - line_* re-exported
+    line_subtotal, line_tax, line_total, precision_errors)
 
 # Mirrors app.domain.sales/app.domain.user's own _EMAIL_RE/_PHONE_RE rather
 # than importing them — this module stays dependency-free, same convention
@@ -74,6 +75,9 @@ def validate_purchase_order_item(*, quantity_ordered: Decimal, unit_price: Decim
         errors.append("Unit price cannot be negative.")
     if not (Decimal("0") <= tax_percent <= Decimal("100")):
         errors.append("Tax percent must be between 0 and 100.")
+    errors.extend(precision_errors(
+        quantity=quantity_ordered, money={"Unit price": unit_price},
+        percents={"Tax percent": tax_percent}))
     return errors
 
 

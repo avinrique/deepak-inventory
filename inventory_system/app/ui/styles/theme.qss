@@ -34,8 +34,9 @@ QWidget#card {
     border-radius: @RADIUS@px;
 }
 QLabel#pageTitle {
-    font-size: 22px;
-    font-weight: 700;
+    font-size: 24px;
+    font-weight: 800;
+    letter-spacing: -0.3px;
 }
 QLabel#pageSubtitle {
     font-size: 13px;
@@ -63,7 +64,7 @@ QLabel#sectionTitle {
  * into them. */
 QPushButton {
     border-radius: @RADIUS@px;
-    padding: 9px 16px;
+    padding: 10px 18px;
     font-size: 13px;
     font-weight: 600;
     border: 1px solid @BORDER@;
@@ -171,7 +172,7 @@ QPushButton#warning:disabled {
 QLineEdit {
     border: 1px solid @BORDER@;
     border-radius: @RADIUS@px;
-    padding: 9px 12px;
+    padding: 10px 14px;
     font-size: 13px;
     background: white;
     color: @TEXT@;
@@ -191,7 +192,7 @@ QLineEdit:disabled {
 QSpinBox, QDoubleSpinBox {
     border: 1px solid @BORDER@;
     border-radius: @RADIUS@px;
-    padding: 9px 12px;
+    padding: 10px 14px;
     font-size: 13px;
     background: white;
     color: @TEXT@;
@@ -215,7 +216,7 @@ QSpinBox:disabled, QDoubleSpinBox:disabled {
 QComboBox, QDateEdit, QTextEdit, QPlainTextEdit {
     border: 1px solid @BORDER@;
     border-radius: @RADIUS@px;
-    padding: 9px 12px;
+    padding: 10px 14px;
     font-size: 13px;
     background: white;
     color: @TEXT@;
@@ -364,19 +365,19 @@ QTabWidget::pane {
 QTabBar::tab {
     background: transparent;
     color: @MUTED@;
-    padding: 9px 18px;
+    padding: 8px 18px;
     font-size: 13px;
     font-weight: 600;
     border: none;
-    border-bottom: 2px solid transparent;
-    margin-right: 4px;
+    border-radius: 8px;
+    margin: 6px 4px 6px 0;
 }
 QTabBar::tab:hover {
     color: @TEXT@;
 }
 QTabBar::tab:selected {
     color: @ACCENT@;
-    border-bottom: 2px solid @ACCENT@;
+    background: @ACCENT_TINT@;
 }
 QTabBar::tab:disabled {
     color: @DISABLED_BORDER@;
@@ -439,13 +440,15 @@ QListWidget#sidebarList {
     background: @SIDEBAR_BG@;
     border: none;
     outline: none;
-    padding: 4px 0;
+    padding: 4px 10px;
 }
 QListWidget#sidebarList::item {
     color: @SIDEBAR_FG@;
-    padding: 11px 22px;
-    border-left: 3px solid transparent;
+    padding: 11px 14px;
+    margin: 2px 0;
+    border-radius: 10px;
     font-size: 13px;
+    font-weight: 500;
 }
 QListWidget#sidebarList::item:hover {
     background: @SIDEBAR_HOVER@;
@@ -453,7 +456,7 @@ QListWidget#sidebarList::item:hover {
 QListWidget#sidebarList::item:selected {
     background: @NAV_ACTIVE@;
     color: white;
-    border-left: 3px solid white;
+    font-weight: 600;
 }
 
 QFrame#header {
@@ -478,8 +481,8 @@ QMenu {
     padding: 6px;
 }
 QMenu::item {
-    padding: 8px 14px;
-    border-radius: 4px;
+    padding: 9px 14px;
+    border-radius: 6px;
     font-size: 13px;
 }
 QMenu::item:selected {
@@ -496,8 +499,8 @@ QToolTip {
     background: @TEXT@;
     color: white;
     border: none;
-    padding: 6px 8px;
-    border-radius: 4px;
+    padding: 6px 10px;
+    border-radius: 6px;
 }
 
 /* -- Message boxes / confirm dialogs ------------------------------------
@@ -516,7 +519,8 @@ QMessageBox QLabel {
 QTableWidget {
     background: white;
     border: none;
-    gridline-color: @BORDER@;
+    gridline-color: @SURFACE_MUTED@;
+    alternate-background-color: @SURFACE_MUTED@;
     font-size: 13px;
     selection-background-color: @ACCENT_TINT@;
     selection-color: @TEXT@;
@@ -524,14 +528,16 @@ QTableWidget {
 QHeaderView::section {
     background: @SURFACE_MUTED@;
     color: @MUTED@;
-    padding: 8px;
+    padding: 10px 8px;
     border: none;
     border-bottom: 1px solid @BORDER@;
     font-weight: 700;
     font-size: 11px;
+    letter-spacing: 0.6px;
 }
 QTableWidget::item {
-    padding: 6px;
+    padding: 8px 6px;
+    border-bottom: 1px solid @SURFACE_MUTED@;
 }
 QTableWidget::item:selected {
     background: @ACCENT_TINT@;
@@ -600,25 +606,33 @@ QTableWidget#sortableTransactionTable QHeaderView::section:hover {
 }
 
 QScrollBar:vertical {
-    width: 10px;
+    width: 8px;
+    margin: 2px;
     background: transparent;
 }
 QScrollBar::handle:vertical {
     background: @DISABLED_BORDER@;
-    border-radius: 5px;
-    min-height: 24px;
+    border-radius: 3px;
+    min-height: 28px;
+}
+QScrollBar::handle:vertical:hover {
+    background: @DISABLED_FG@;
 }
 QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical {
     height: 0;
 }
 QScrollBar:horizontal {
-    height: 10px;
+    height: 8px;
+    margin: 2px;
     background: transparent;
 }
 QScrollBar::handle:horizontal {
     background: @DISABLED_BORDER@;
-    border-radius: 5px;
-    min-width: 24px;
+    border-radius: 3px;
+    min-width: 28px;
+}
+QScrollBar::handle:horizontal:hover {
+    background: @DISABLED_FG@;
 }
 QScrollBar::add-line:horizontal, QScrollBar::sub-line:horizontal {
     width: 0;

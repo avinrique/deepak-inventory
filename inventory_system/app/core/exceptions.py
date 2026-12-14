@@ -168,6 +168,17 @@ class DuplicateWarehouseCodeError(AppError):
         super().__init__(f"Warehouse code {code!r} already exists")
 
 
+class ResourceInUseError(AppError):
+    """Deleting something that other records still point at. Raised instead of
+    letting the database's foreign-key error reach the user."""
+    def __init__(self, kind: str, name: str):
+        self.kind = kind
+        self.name = name
+        super().__init__(
+            f"The {kind.lower()} {name!r} is still used by products, so it cannot be "
+            f"deleted. Move those products to another {kind.lower()} first.")
+
+
 class DuplicateCategoryNameError(AppError):
     def __init__(self, name: str):
         self.name = name

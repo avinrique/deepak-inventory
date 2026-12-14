@@ -20,6 +20,11 @@ def constraint_name(exc: IntegrityError) -> str | None:
     return getattr(diag, "constraint_name", None) if diag is not None else None
 
 
+def is_foreign_key_violation(exc: IntegrityError) -> bool:
+    """SQLSTATE 23503: the row is still referenced from elsewhere."""
+    return getattr(exc.orig, "sqlstate", None) == "23503"
+
+
 def value_in_use(db, model, organization_id, value: str, *, column: str = "name",
                  exclude_id=None) -> bool:
     """Case-insensitive "is this name already taken in this organization".

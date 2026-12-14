@@ -30,6 +30,7 @@ from app.core.exceptions import (
     SalesOrderValidationError,
     WarehouseNotFoundError,
 )
+from app.domain.pricing import money, precision_errors
 from app.domain.sales import (
     SalesOrderStatus,
     can_transition,
@@ -66,6 +67,7 @@ from app.schemas.sales import (
     SalesReturnOut,
 )
 from app.security.authorization import check_permission, require_permission
+from app.services.product_service import ProductService
 from app.security.session import SessionManager
 
 _MAX_CUSTOMER_CODE_SUFFIX_ATTEMPTS = 5
@@ -277,8 +279,12 @@ class SalesService:
             raise SalesOrderValidationError(["A sales order needs at least one line item."])
         errors: list[str] = []
         for item in data.items:
-            if self._products.get_by_id(org_id, item.product_id) is None:
+            product = self._products.get_by_id(org_id, item.product_id)
+            if product is None:
                 raise ProductNotFoundError(item.product_id)
+            if not ProductService.is_available_for_transactions(product):
+                errors.append(f"{product.name} is archived and cannot be sold. "
+                              "Restore it from the Products page first.")
             errors.extend(validate_sales_order_item(
                 quantity_ordered=item.quantity_ordered, unit_price=item.unit_price,
                 tax_percent=item.tax_percent, discount_percent=item.discount_percent,
@@ -292,6 +298,10 @@ class SalesService:
         customer = self._customers.get_by_id(org_id, data.customer_id)
         if customer is None:
             raise CustomerNotFoundError(data.customer_id)
+        if not customer.is_active:
+            raise SalesOrderValidationError(
+                [f"{customer.name} is deactivated. Activate the customer to create "
+                 "new orders for them."])
         if self._warehouses.get_by_id(org_id, data.warehouse_id) is None:
             raise WarehouseNotFoundError(data.warehouse_id)
         self._validate_items(data)
@@ -456,11 +466,21 @@ class SalesService:
             raise SalesOrderValidationError(
                 ["Only a draft sales order can be finalized into a sale."])
 
-        errors = []
+        errors = precision_errors(money={
+            "Overall discount": data.overall_discount_amount,
+            "Other charges": data.other_charges,
+            **({"Payment amount": data.payment_amount}
+               if data.payment_amount is not None else {})})
         if data.overall_discount_amount < 0:
             errors.append("Overall discount cannot be negative.")
         if data.other_charges < 0:
             errors.append("Other charges cannot be negative.")
+        if (data.overall_discount_amount >= 0 and data.other_charges >= 0
+                and money(existing.total_amount - data.overall_discount_amount
+                          + data.other_charges) < 0):
+            errors.append(
+                f"The overall discount ({data.overall_discount_amount}) is more than "
+                f"the bill total ({money(existing.total_amount)}).")
         if data.payment_amount is not None:
             check_permission(session, "sales.payment")
             if data.payment_amount <= 0:

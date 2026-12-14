@@ -15,6 +15,8 @@ sign for the operation — see app.services.inventory_service.
 from decimal import Decimal
 from enum import Enum
 
+from app.domain.pricing import precision_errors
+
 
 class InventoryTransactionType(str, Enum):
     STOCK_IN = "STOCK_IN"                # generic receipt not tied to a purchase
@@ -92,6 +94,7 @@ def validate_quantity(quantity: Decimal, *, allow_negative: bool = False) -> lis
         errors.append("Quantity must not be zero.")
     if not allow_negative and quantity < 0:
         errors.append("Quantity must be positive.")
+    errors.extend(precision_errors(quantity=quantity))
     return errors
 
 

@@ -3,10 +3,11 @@ import uuid
 
 from sqlalchemy.exc import IntegrityError
 
-from app.core.exceptions import DuplicateBrandNameError
+from app.core.exceptions import DuplicateBrandNameError, ResourceInUseError
 from app.database.session import get_session
 from app.models import Brand
-from app.repositories.sql.constraint_utils import constraint_name, value_in_use
+from app.repositories.sql.constraint_utils import (
+    constraint_name, is_foreign_key_violation, value_in_use)
 from app.schemas.product import BrandCreate, BrandOut
 
 _UNIQUE_NAME_CONSTRAINT = "ix_brands_org_name"
@@ -54,7 +55,14 @@ class SqlBrandRepository:
         with get_session() as db:
             brand = db.get(Brand, brand_id)
             if brand is not None and brand.organization_id == organization_id:
+                name = brand.name  # read now: the session is unusable after a failed flush
                 db.delete(brand)
+                try:
+                    db.flush()
+                except IntegrityError as exc:
+                    if is_foreign_key_violation(exc):
+                        raise ResourceInUseError("Brand", name) from exc
+                    raise
 
     def list_all(self, organization_id: uuid.UUID) -> list[BrandOut]:
         with get_session() as db:

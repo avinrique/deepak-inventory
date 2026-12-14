@@ -5,10 +5,11 @@ import uuid
 
 from sqlalchemy.exc import IntegrityError
 
-from app.core.exceptions import DuplicateCategoryNameError
+from app.core.exceptions import DuplicateCategoryNameError, ResourceInUseError
 from app.database.session import get_session
 from app.models import Category
-from app.repositories.sql.constraint_utils import constraint_name, value_in_use
+from app.repositories.sql.constraint_utils import (
+    constraint_name, is_foreign_key_violation, value_in_use)
 from app.schemas.product import CategoryCreate, CategoryOut
 
 _UNIQUE_NAME_CONSTRAINT = "ix_categories_org_name"
@@ -56,7 +57,14 @@ class SqlCategoryRepository:
         with get_session() as db:
             category = db.get(Category, category_id)
             if category is not None and category.organization_id == organization_id:
+                name = category.name  # read now: the session is unusable after a failed flush
                 db.delete(category)
+                try:
+                    db.flush()
+                except IntegrityError as exc:
+                    if is_foreign_key_violation(exc):
+                        raise ResourceInUseError("Category", name) from exc
+                    raise
 
     def list_all(self, organization_id: uuid.UUID) -> list[CategoryOut]:
         with get_session() as db:

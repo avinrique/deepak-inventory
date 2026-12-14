@@ -3,10 +3,11 @@ import uuid
 
 from sqlalchemy.exc import IntegrityError
 
-from app.core.exceptions import DuplicateUnitError
+from app.core.exceptions import DuplicateUnitError, ResourceInUseError
 from app.database.session import get_session
 from app.models import Unit
-from app.repositories.sql.constraint_utils import constraint_name, value_in_use
+from app.repositories.sql.constraint_utils import (
+    constraint_name, is_foreign_key_violation, value_in_use)
 from app.schemas.product import UnitCreate, UnitOut
 
 _UNIQUE_CONSTRAINTS = {"ix_units_org_name", "ix_units_org_abbreviation"}
@@ -58,7 +59,14 @@ class SqlUnitRepository:
         with get_session() as db:
             unit = db.get(Unit, unit_id)
             if unit is not None and unit.organization_id == organization_id:
+                name = unit.name  # read now: the session is unusable after a failed flush
                 db.delete(unit)
+                try:
+                    db.flush()
+                except IntegrityError as exc:
+                    if is_foreign_key_violation(exc):
+                        raise ResourceInUseError("Unit", name) from exc
+                    raise
 
     def list_all(self, organization_id: uuid.UUID) -> list[UnitOut]:
         with get_session() as db:

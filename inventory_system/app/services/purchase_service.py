@@ -50,6 +50,7 @@ from app.schemas.purchasing import (
     SupplierUpdate,
 )
 from app.security.authorization import require_permission
+from app.services.product_service import ProductService
 from app.security.session import SessionManager
 
 
@@ -119,8 +120,12 @@ class PurchaseService:
                 ["A purchase order needs at least one line item."])
         errors: list[str] = []
         for item in data.items:
-            if self._products.get_by_id(org_id, item.product_id) is None:
+            product = self._products.get_by_id(org_id, item.product_id)
+            if product is None:
                 raise ProductNotFoundError(item.product_id)
+            if not ProductService.is_available_for_transactions(product):
+                errors.append(f"{product.name} is archived and cannot be purchased. "
+                              "Restore it from the Products page first.")
             errors.extend(validate_purchase_order_item(
                 quantity_ordered=item.quantity_ordered, unit_price=item.unit_price,
                 tax_percent=item.tax_percent))

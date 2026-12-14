@@ -19,7 +19,7 @@ MAC = platform.system() == "Darwin"
 # emoji and symbol faces explicitly, after the text face, keeps ordinary text
 # in Segoe UI and sends only the glyphs it lacks to the fonts built for them.
 FAMILY = ('"Helvetica Neue", "Apple Color Emoji"' if MAC
-          else '"Segoe UI", "Segoe UI Emoji", "Segoe UI Symbol"')
+          else '"Segoe UI Variable", "Segoe UI", "Segoe UI Emoji", "Segoe UI Symbol"')
 
 # Resolved through app.core.paths so it works both from source and from
 # inside a PyInstaller bundle, where these files are unpacked next to the
@@ -28,18 +28,18 @@ STYLES_DIR = resource_path("app", "ui", "styles")
 
 # Palette — dark sidebar / light content, the same system proven out on the
 # legacy Tkinter app's UI pass, carried over for visual continuity.
-SIDEBAR_BG = "#111827"
+SIDEBAR_BG = "#0f172a"
 SIDEBAR_FG = "#cbd5e1"
-SIDEBAR_HOVER = "#1f2937"
+SIDEBAR_HOVER = "#1e293b"
 SIDEBAR_MUTED = "#94a3b8"
-NAV_ACTIVE = "#2563eb"
-CONTENT_BG = "#eef1f5"
+NAV_ACTIVE = "#4f46e5"
+CONTENT_BG = "#f4f6fb"
 CARD_BG = "#ffffff"
-BORDER = "#e2e6ec"
-ACCENT = "#2563eb"
-ACCENT_DARK = "#1d4ed8"
-ACCENT_TINT = "#eef2ff"
-ACCENT_TINT_HOVER = "#e0e7ff"
+BORDER = "#e5e9f2"
+ACCENT = "#4f46e5"
+ACCENT_DARK = "#4338ca"
+ACCENT_TINT = "#eef0ff"
+ACCENT_TINT_HOVER = "#e0e4ff"
 GREEN = "#059669"
 GREEN_DARK = "#047857"
 GREEN_TINT = "#ecfdf5"
@@ -49,9 +49,9 @@ RED_TINT = "#fef2f2"
 AMBER = "#d97706"
 AMBER_DARK = "#b45309"
 AMBER_TINT = "#fffbeb"
-TEXT = "#111827"
-MUTED = "#6b7280"
-SURFACE_MUTED = "#f8fafc"  # table headers, subtle hover fills
+TEXT = "#0f172a"
+MUTED = "#64748b"
+SURFACE_MUTED = "#f8f9fc"  # table headers, subtle hover fills
 DISABLED_BG = "#f1f5f9"
 DISABLED_BORDER = "#cbd5e1"
 DISABLED_FG = "#94a3b8"
@@ -62,7 +62,7 @@ SPACING_MD = 16
 SPACING_LG = 24
 SPACING_XL = 32
 
-RADIUS = 8
+RADIUS = 10
 
 # Every name a .qss file may reference as @NAME@. Kept as an explicit map
 # (rather than scraping globals()) so it's obvious what's part of the public

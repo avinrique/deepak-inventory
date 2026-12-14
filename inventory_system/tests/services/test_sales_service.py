@@ -1006,3 +1006,59 @@ def test_get_invoice_by_sales_order_requires_permission():
     limited, _, _, _, _ = _service(permissions=frozenset())
     with pytest.raises(PermissionDeniedError):
         limited.get_invoice_by_sales_order(fulfilled.id)
+
+
+# -- bad input that used to reach the database ---------------------------- #
+
+def test_create_sales_order_rejects_an_archived_product():
+    product = _product().model_copy(update={"status": "archived"})
+    service, *_ = _service(products=FakeProductRepository({product.id: product}))
+    customer = service.create_customer(CustomerCreate(name="Jane"))
+
+    with pytest.raises(SalesOrderValidationError, match="archived"):
+        service.create_sales_order(_so_data(customer.id, product.id))
+
+
+def test_create_sales_order_rejects_a_deactivated_customer():
+    service, customer, product = _setup()
+    service.deactivate_customer(customer.id)
+
+    with pytest.raises(SalesOrderValidationError, match="deactivated"):
+        service.create_sales_order(_so_data(customer.id, product.id))
+
+
+@pytest.mark.parametrize("field,value", [("quantity_ordered", "0.0004"),
+                                         ("quantity_ordered", "1.2345"),
+                                         ("unit_price", "10.125"),
+                                         ("discount_percent", "10.005")])
+def test_create_sales_order_rejects_more_decimals_than_are_stored(field, value):
+    service, customer, product = _setup()
+    item = dict(product_id=product.id, quantity_ordered=Decimal("1"),
+                unit_price=Decimal("5"), tax_percent=Decimal("0"))
+    item[field] = Decimal(value)
+
+    with pytest.raises(SalesOrderValidationError, match="decimal places"):
+        service.create_sales_order(_so_data(customer.id, product.id,
+                                            items=[SalesOrderItemInput(**item)]))
+
+
+def test_finalize_new_bill_rejects_an_overall_discount_larger_than_the_bill():
+    # _so_data's line is 10 x 5 = 50 plus 13% tax; the fake's total is what the
+    # service compares against, so a discount well past it must be refused with
+    # a message, not left for the database's CHECK constraint to reject.
+    service, customer, product = _setup()
+    so = service.create_sales_order(_so_data(customer.id, product.id))
+
+    with pytest.raises(SalesOrderValidationError, match="more than the bill"):
+        service.finalize_new_bill(
+            so.id, FinalizeSaleRequest(overall_discount_amount=Decimal("5000")))
+
+
+def test_finalize_new_bill_rejects_a_payment_with_too_many_decimals():
+    service, customer, product = _setup()
+    so = service.create_sales_order(_so_data(customer.id, product.id))
+
+    with pytest.raises(SalesOrderValidationError, match="decimal places"):
+        service.finalize_new_bill(
+            so.id, FinalizeSaleRequest(payment_amount=Decimal("10.001"),
+                                       payment_method=PaymentMethod.CASH))
