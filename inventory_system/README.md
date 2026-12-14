@@ -8,9 +8,8 @@ business user can run without Python or any development tooling.
   troubleshooting: [`docs/deployment.md`](docs/deployment.md)
 - Internal design and layering rules: [`docs/architecture.md`](docs/architecture.md)
 
-The legacy Tkinter/Excel application it replaces still sits at the repository
-root (`../inventory_app.py`, `../storage.py`). Nothing in this project
-imports it any more.
+It replaces the earlier Tkinter/Excel application, which has been removed from
+the repository (it remains in git history).
 
 ## Layout
 

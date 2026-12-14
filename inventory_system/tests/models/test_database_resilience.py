@@ -166,12 +166,12 @@ def _reset_alembic_version_table(engine) -> None:
 def test_check_schema_version_passes_when_database_is_at_head(live_db):
     from alembic.command import stamp
     from app.database.schema_check import _expected_head_revision, check_schema_version
-    from app.database.schema_check import _PROJECT_ROOT
     from alembic.config import Config
+    from app.core.paths import resource_path
 
     _reset_alembic_version_table(live_db)
-    config = Config(str(_PROJECT_ROOT / "alembic.ini"))
-    config.set_main_option("script_location", str(_PROJECT_ROOT / "migrations"))
+    config = Config(str(resource_path("alembic.ini")))
+    config.set_main_option("script_location", str(resource_path("migrations")))
     config.set_main_option("sqlalchemy.url", str(live_db.url))
     stamp(config, _expected_head_revision())
 
@@ -182,13 +182,13 @@ def test_check_schema_version_raises_when_database_is_behind(live_db):
     from alembic.command import stamp
     from alembic.config import Config
 
-    from app.database.schema_check import _PROJECT_ROOT
+    from app.core.paths import resource_path
     from app.core.exceptions import SchemaVersionMismatchError
     from app.database.schema_check import check_schema_version
 
     _reset_alembic_version_table(live_db)
-    config = Config(str(_PROJECT_ROOT / "alembic.ini"))
-    config.set_main_option("script_location", str(_PROJECT_ROOT / "migrations"))
+    config = Config(str(resource_path("alembic.ini")))
+    config.set_main_option("script_location", str(resource_path("migrations")))
     config.set_main_option("sqlalchemy.url", str(live_db.url))
     # One revision behind head — reproduces the exact incident this guard
     # exists for (missing invoices.overall_discount_amount).

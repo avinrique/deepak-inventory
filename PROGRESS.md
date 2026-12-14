@@ -7,11 +7,11 @@ git history (66 commits, 2026-06-12 → 2026-10-09), the code, and a fresh test 
 
 | | |
 |---|---|
-| **Legacy app** (`inventory_app.py`, `storage.py`) | Tkinter + Excel. Retired, still runnable. 69 tests pass. |
+| **Legacy app** | Tkinter + Excel. Removed from the tree 2026-12-14; recoverable from git history. |
 | **Rewrite** (`inventory_system/`) | PySide6 + SQLAlchemy + PostgreSQL. Shipping. ~48k lines of Python incl. tests. |
 | **Latest release tag** | `v1.1.0` (`app/__version__.py` now matches) |
 | **Last commit** | 2026-10-09 |
-| **Tests (rewrite)** | 824 passed, 267 skipped (DB integration tests skip without `INVENTORY_TEST_DATABASE_URL`) |
+| **Tests (rewrite)** | 1088 passed, 5 skipped with a scratch PostgreSQL (`INVENTORY_TEST_DATABASE_URL`); without one, 267 DB tests skip |
 | **Migrations** | 19 Alembic revisions |
 | **CI** | `tests.yml`, `windows-build.yml`, `release.yml` |
 
@@ -62,10 +62,10 @@ Largest: sales repository and service, auth and user services, local server.
 ## Open items / next steps
 
 - [x] **Version mismatch**: `VERSION` bumped to `1.1.0` to match the tag.
-- [x] **Database tests**: run against a scratch PostgreSQL on 2026-12-14: 1086 passed, 2 failed, 5 skipped. The 2 failures (`tests/models/test_database_resilience.py`, schema-version tests) import `_PROJECT_ROOT`, which no longer exists in `app/database/schema_check.py`. Stale tests, still to fix.
+- [x] **Database tests**: run against a scratch PostgreSQL on 2026-12-14: 1088 passed, 5 skipped. Two stale schema-version tests that imported the removed `_PROJECT_ROOT` now use `resource_path`.
 - [x] **Invoice rounding bug**: invoice totals and return credits are now rounded to 2dp half-up (`app.domain.pricing.money`); regression tests added.
 - [ ] Lower priority: login timing difference for unknown emails; lockout state is in-memory only; `app/domain/billing.py` is unused.
-- [ ] **Retire the legacy app**: it is "still what real users run" per the root `README.md`, while `architecture.md` says the migration is finished. Reconcile the two and decide on a removal date.
+- [x] **Retire the legacy app**: removed 2026-12-14 along with its tests, `pytest.ini`, root requirements, `build_windows.bat` and the `tests`/`release` workflows (`windows-build.yml` already runs the tests and publishes the installer).
 - [ ] **Data migration**: no importer from legacy `sales.xlsx` / `purchases.xlsx` / `stock.xlsx` / `party.xlsx` into PostgreSQL was found. Confirm one is needed.
 - [x] **Docs drift**: `architecture.md` Security row updated; its 19-migration count was already correct.
 - [x] **Repo hygiene**: checked. `.env`, `__pycache__/`, `.pytest_cache/` and `.venv/` are not tracked by git. (`.env` holds only a placeholder URL comment; still keep real credentials out of it.)
@@ -78,6 +78,5 @@ After each work session, add a row to **Timeline**, move items between **Done** 
 
 ```bash
 cd inventory_system && .venv/bin/python -m pytest -q   # rewrite suite
-cd .. && python -m pytest -q                            # legacy suite
 git log --format='%h %ad %s' --date=short | head
 ```

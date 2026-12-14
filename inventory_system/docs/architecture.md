@@ -16,9 +16,8 @@ It replaced:
 Tkinter GUI  →  storage.py  →  Excel
 ```
 
-The legacy Tkinter application still exists at the repository root
-(`../inventory_app.py`, `../storage.py`) and still runs, but **nothing in
-this project imports it**. The `excel/` repositories and the
+The legacy Tkinter application has been removed from the repository (it
+remains in git history), and **nothing in this project imports it**. The `excel/` repositories and the
 `INVENTORY_BACKEND` flag that chose between them and PostgreSQL have been
 deleted: the Excel path reached outside this directory through a `sys.path`
 shim, which cannot survive being packaged, and the only service it still fed
@@ -51,8 +50,6 @@ repository directly.
 
 ```
 deepak-inventory/                    (repo root)
-├── inventory_app.py                  # legacy Tkinter GUI — retired, still runnable
-├── storage.py                        # legacy Excel I/O — retired, no longer imported
 ├── .github/workflows/
 │   └── windows-build.yml              # builds, self-tests and packages the app
 │
