@@ -9,7 +9,7 @@ git history (66 commits, 2026-06-12 → 2026-10-09), the code, and a fresh test 
 |---|---|
 | **Legacy app** | Tkinter + Excel. Removed from the tree 2026-12-14; recoverable from git history. |
 | **Rewrite** (`inventory_system/`) | PySide6 + SQLAlchemy + PostgreSQL. Shipping. ~48k lines of Python incl. tests. |
-| **Latest release tag** | `v1.1.0`; `app/__version__.py` is bumped to `1.1.1` for the next release |
+| **Latest release tag** | `v1.1.1`; `app/__version__.py` is bumped to `1.1.2` for the next release |
 | **Last commit** | 2026-10-09 |
 | **Tests (rewrite)** | 1088 passed, 5 skipped with a scratch PostgreSQL (`INVENTORY_TEST_DATABASE_URL`); without one, 267 DB tests skip |
 | **Migrations** | 19 Alembic revisions |
