@@ -3,8 +3,6 @@
 Set INVENTORY_DATABASE_URL (or edit .env) then run
 ``alembic revision --autogenerate -m "..."`` / ``alembic upgrade head``.
 """
-from logging.config import fileConfig
-
 from alembic import context
 from sqlalchemy import engine_from_config, pool
 
@@ -18,6 +16,8 @@ config = context.config
 # app's own log file from receiving anything afterwards -- including the
 # error that made setup fail. bootstrap opts out; the alembic CLI still gets it.
 if config.config_file_name is not None and config.attributes.get("configure_logger", True):
+    from logging.config import fileConfig
+
     fileConfig(config.config_file_name, disable_existing_loggers=False)
 
 config.set_main_option("sqlalchemy.url", settings.database_url)

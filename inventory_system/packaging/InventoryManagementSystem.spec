@@ -116,6 +116,10 @@ hiddenimports = [
     # Alembic loads these by name from alembic.ini / env.py.
     "alembic.runtime.migration",
     "alembic.autogenerate",
+    # migrations/env.py is shipped as data, not analysed, so the import it
+    # makes is invisible to PyInstaller. Without this the first-run setup
+    # fails with "No module named 'logging.config'" inside the installed app.
+    "logging.config",
 ]
 
 excludes = [

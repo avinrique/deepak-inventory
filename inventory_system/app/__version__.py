@@ -17,7 +17,7 @@ the user is running. It deliberately does NOT participate in VERSION.
 """
 import os
 
-VERSION = "1.1.0"
+VERSION = "1.1.1"
 BUILD = os.environ.get("INVENTORY_BUILD", "dev")
 
 # APP_NAME is user-facing (window titles, installer, Start Menu). APP_SLUG
