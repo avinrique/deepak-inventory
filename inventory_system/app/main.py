@@ -325,6 +325,54 @@ def _connect_and_check_schema() -> bool:
         # "Try Again" falls through and re-runs the check.
 
 
+def _reset_owner_password(email: str) -> int:
+    """``--reset-owner-password``: the way back in for a locked-out Owner.
+
+    Windowed build, so no console to prompt on -- the password is asked for in
+    a dialog. Starts the built-in database first when this install has one.
+    """
+    from PySide6.QtWidgets import QInputDialog, QLineEdit
+
+    from app.database.recovery import (RecoveryError, WeakPasswordError,
+                                       reset_owner_password)
+
+    title = "Reset owner password"
+    if not settings.is_configured():
+        QMessageBox.warning(None, title, "This computer has no database set up yet, "
+                                         "so there is no account to recover.")
+        return EXIT_CANCELLED
+    if settings.database_managed_locally and not _ensure_local_server():
+        return EXIT_STARTUP_FAILED
+
+    while True:
+        first, ok = QInputDialog.getText(
+            None, title, f"New password for {email}:", QLineEdit.EchoMode.Password)
+        if not ok:
+            return EXIT_CANCELLED
+        second, ok = QInputDialog.getText(
+            None, title, "Type it again to confirm:", QLineEdit.EchoMode.Password)
+        if not ok:
+            return EXIT_CANCELLED
+        if first != second:
+            QMessageBox.warning(None, title, "The two passwords do not match.")
+            continue
+        try:
+            reset_owner_password(email, first)
+        except WeakPasswordError as exc:
+            QMessageBox.warning(None, title, str(exc))
+            continue
+        except RecoveryError as exc:
+            QMessageBox.warning(None, title, str(exc))
+            return EXIT_STARTUP_FAILED
+        except Exception as exc:  # noqa: BLE001 - must reach the user, not the crash handler
+            _logger.exception("Owner password reset failed")
+            QMessageBox.critical(None, title, f"The password could not be reset.\n\n{exc}")
+            return EXIT_STARTUP_FAILED
+        QMessageBox.information(None, title, f"The password for {email} has been changed. "
+                                             "You can now log in with it.")
+        return 0
+
+
 class AppController:
     """Owns the Login <-> Main window transition so app.main stays a thin
     entrypoint. Keeps at most one window alive at a time.
@@ -379,6 +427,10 @@ def _parse_args(argv: list[str]) -> argparse.Namespace:
                         help="With --self-test, also run the first-run database "
                              "setup (bundled server, migrations, owner) using DIR "
                              "as a throwaway data directory.")
+    parser.add_argument("--reset-owner-password", metavar="EMAIL",
+                        help="Set a new password for an Owner who has forgotten "
+                             "theirs, then exit. Run on the computer that holds "
+                             "the database.")
     parser.add_argument("--report", metavar="FILE",
                         help="With --self-test, write the results here. A packaged "
                              "build is windowed and has no console, so this is the "
@@ -415,6 +467,9 @@ def main(argv: list[str] | None = None) -> int:
     # shut down the server a normally-running copy of the app is using.
     # Still before the setup wizard, which can start the server itself.
     _register_local_server_shutdown(app)
+
+    if options.reset_owner_password:
+        return _reset_owner_password(options.reset_owner_password)
 
     if settings_module.config_error is not None:
         # A config file exists but could not be used. Say so explicitly

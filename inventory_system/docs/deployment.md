@@ -219,3 +219,19 @@ Any unexpected error offers an **Open Log Folder** button.
 These are deliberately distinct. An earlier version reported every
 connection failure as a schema problem, which sent people looking for a
 migration to run when their network was down.
+
+### An Owner has forgotten their password
+
+Nobody else can reset an Owner from inside the application, so there is a
+command for it. Run it **on the computer that holds the database**, as the
+Windows user who installed the application:
+
+```powershell
+& "$env:LOCALAPPDATA\Programs\<install folder>\InventoryManagementSystem.exe" --reset-owner-password owner@example.com
+```
+
+A dialog asks for the new password twice (the build has no console), applies
+the organization's password policy, and changes only that Owner's password.
+Other users are refused — an Owner resets them from the Users page. The change
+is recorded in the audit log without the password. Data is not touched.
+
