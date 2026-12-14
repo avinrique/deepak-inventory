@@ -1,0 +1,18 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(python3 -c \"import tkinter; print\\('tkinter ok'\\)\")",
+      "Bash(python3 -c \"import openpyxl; print\\('openpyxl ok'\\)\")",
+      "Bash(python3 -m pip install -r requirements.txt)",
+      "Bash(nohup python3 inventory_app.py)",
+      "Bash(echo \"Launched with PID $!\")",
+      "Bash(ps *)",
+      "Bash(osascript -e 'tell application \"System Events\" to set frontmost of first process whose unix id is 78862 to true')",
+      "Bash(screencapture -x /private/tmp/claude-501/-Users-baldev-Desktop-bill-system-deepak-inventory/031cf396-932f-46a6-a4de-744a5e256ba3/scratchpad/inventory_app_screenshot.png)",
+      "Bash(python3 -c \"import openpyxl\")",
+      "Read(//Library/Frameworks/Python.framework/Versions/**)",
+      "Bash(brew list *)",
+      "Bash(command -v pyenv)"
+    ]
+  }
+}

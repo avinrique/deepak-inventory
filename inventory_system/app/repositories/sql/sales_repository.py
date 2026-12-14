@@ -58,7 +58,7 @@ from app.core.exceptions import (
 )
 from app.database.session import get_session
 from app.domain.inventory import InventoryTransactionType
-from app.domain.pricing import line_subtotal
+from app.domain.pricing import line_subtotal, money
 from app.domain.sales import (
     SalesOrderStatus,
     can_transition,
@@ -245,7 +245,9 @@ def _generate_invoice(db, organization_id: uuid.UUID, so: SalesOrder, generated_
                                                   i.discount_percent, i.tax_percent,
                                                   excise_percent=i.excise_percent)
                       for i in so.items), Decimal("0"))
-    total_amount = line_totals - overall_discount_amount + other_charges
+    subtotal, discount_amount, tax_amount, excise_amount = (
+        money(subtotal), money(discount_amount), money(tax_amount), money(excise_amount))
+    total_amount = money(line_totals - overall_discount_amount + other_charges)
 
     org = db.get(Organization, organization_id)
     seq = _lock_or_create_invoice_sequence(db, organization_id)
@@ -724,9 +726,9 @@ class SqlSalesOrderRepository:
             # with — not a fresh price lookup — so a return of part of a
             # discounted/taxed line credits back exactly its share, no
             # more, no less.
-            credit_amount = line_total_after_discount(
+            credit_amount = money(line_total_after_discount(
                 quantity, item.unit_price, item.discount_percent, item.tax_percent,
-                excise_percent=item.excise_percent)
+                excise_percent=item.excise_percent))
 
             sales_return = SalesReturn(
                 organization_id=organization_id, sales_order_id=so.id,

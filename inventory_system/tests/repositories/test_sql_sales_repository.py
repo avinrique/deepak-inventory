@@ -1141,3 +1141,37 @@ def test_customer_repository_scopes_by_organization(world):
     created = repo.create(world["org_id"], CustomerCreate(name="New Customer"))
     assert repo.get_by_id(other_org_id, created.id) is None
     assert repo.get_by_id(world["org_id"], created.id) is not None
+
+
+# -- invoice totals are rounded to the 2dp that is stored ------------------#
+
+def test_finalize_new_bill_total_is_rounded_so_the_stored_total_can_be_paid_in_full(world):
+    from app.schemas.sales import FinalizeSaleRequest
+
+    _stock_in(world, Decimal("50"))
+    # 1.15 + 13% = 1.2995, stored (and shown) as 1.30
+    so = _create_so(world, quantity=Decimal("1"), unit_price=Decimal("1.15"),
+                    tax_percent=Decimal("13"))
+
+    result = _repo().finalize_new_bill(
+        world["org_id"], so.id, world["user_id"],
+        FinalizeSaleRequest(payment_amount=Decimal("1.30"), payment_method=PaymentMethod.CASH))
+
+    assert result.invoice.total_amount == Decimal("1.30")
+    assert result.sales_order.status == SalesOrderStatus.COMPLETED
+
+
+def test_finalize_new_bill_paying_the_rounded_down_total_completes_the_order(world):
+    from app.schemas.sales import FinalizeSaleRequest
+
+    _stock_in(world, Decimal("50"))
+    # 1.01 + 13% = 1.1413, stored as 1.14
+    so = _create_so(world, quantity=Decimal("1"), unit_price=Decimal("1.01"),
+                    tax_percent=Decimal("13"))
+
+    result = _repo().finalize_new_bill(
+        world["org_id"], so.id, world["user_id"],
+        FinalizeSaleRequest(payment_amount=Decimal("1.14"), payment_method=PaymentMethod.CASH))
+
+    assert result.invoice.total_amount == Decimal("1.14")
+    assert result.sales_order.status == SalesOrderStatus.COMPLETED

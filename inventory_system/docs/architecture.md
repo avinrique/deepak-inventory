@@ -36,7 +36,7 @@ had already been superseded by `InventoryService`'s warehouse ledger.
 | Schemas | `app/schemas` | Pydantic DTOs — the *only* objects that cross the UI ⇄ Service boundary | nothing |
 | Database | `app/database` | Engine/session plumbing, read from `app/config` | Models |
 | Config | `app/config` | Settings, layered environment > per-user config file > dev `.env` > defaults; the config file's database password is encrypted with Windows DPAPI | Core (paths) |
-| Security | `app/security` | `CurrentUser` context; single fixed local user today, real auth can be swapped in later without changing Service signatures | nothing |
+| Security | `app/security` | Argon2id passwords, 8-role permission catalog, idle-timeout `SessionManager`, `CurrentUser` context, and `@require_permission` in the Service layer | nothing |
 | Reports | `app/reports` | ReportLab PDF generation | Schemas |
 | Workers | `app/workers` | `QRunnable` background jobs so Excel/DB I/O never blocks the Qt UI thread | Services |
 | Core | `app/core` | Path resolution, DI composition root, app-wide exceptions, logging, crash handler, version | everything (wires it together) |
