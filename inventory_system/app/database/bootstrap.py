@@ -74,6 +74,7 @@ def _alembic_config(database_url: str) -> Config:
     # and the reason scripts/init_db.py used to os.chdir() at import time.
     config.set_main_option("script_location", str(migrations_path))
     config.set_main_option("sqlalchemy.url", database_url)
+    config.attributes["configure_logger"] = False  # see migrations/env.py
     return config
 
 
@@ -85,6 +86,7 @@ def run_migrations(database_url: str) -> None:
     except ResourceMissingError:
         raise
     except Exception as exc:  # noqa: BLE001 - re-raised as a translated AppError
+        _logger.exception("Running migrations failed")
         raise translate_db_error(exc) from exc
 
 

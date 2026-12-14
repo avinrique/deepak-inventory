@@ -270,6 +270,16 @@ def _connect_and_check_schema() -> bool:
             check_schema_version()
             return True
         except SchemaVersionMismatchError as exc:
+            if exc.actual is None:
+                # Connected, but nothing was ever created in it. The setup
+                # wizard saves the connection before it builds the tables, so
+                # a setup that was cancelled or failed part-way leaves exactly
+                # this behind. "Run: alembic upgrade head" is no use to an
+                # installed copy; the wizard can initialize it.
+                _logger.warning("Database is empty; reopening setup to initialize it")
+                if not _run_setup_wizard(allow_cancel=True):
+                    return False
+                continue
             title = "Database needs updating"
             message = (f"{exc}\n\nThis usually means the application was updated "
                        "but the database was not. Contact your administrator "

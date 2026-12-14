@@ -544,7 +544,8 @@ class SetupWizard(QDialog):
         self._set_busy(False)
         _logger.exception("Database initialization failed", exc_info=exc)
         message = (str(exc) if isinstance(exc, (AppError, bootstrap.BootstrapError))
-                   else "The database could not be set up. See the log file for details.")
+                   else "The database could not be set up. See the log file for details.\n"
+                        f"({type(exc).__name__}: {exc})")
         self._show_status(message, "error")
 
     def _accept_saved(self) -> None:
