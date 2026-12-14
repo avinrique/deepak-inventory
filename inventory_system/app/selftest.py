@@ -257,16 +257,25 @@ def _check_database(check: _Check, directory: Path) -> None:
     store.config_file = lambda: directory / "config.json"
 
     try:
+        # Each step needs the one before it, so stop at the first failure
+        # rather than burying the cause under its own consequences.
         dsn = check.run("database: start the bundled server",
                         local_server.ensure_running)
+        steps = (
+            ("database: run every migration", lambda: bootstrap.initialize(dsn)),
+            ("database: schema is at head", check_schema_version),
+            ("database: create the first owner",
+             lambda: bootstrap.create_first_owner(
+                 organization_name="Self Test", full_name="Self Test",
+                 email="selftest@example.com", password="self-test-password-1")),
+        )
         if dsn is None:
             return
-        check.run("database: run every migration", lambda: bootstrap.initialize(dsn))
-        check.run("database: schema is at head", check_schema_version)
-        check.run("database: create the first owner",
-                  lambda: bootstrap.create_first_owner(
-                      organization_name="Self Test", full_name="Self Test",
-                      email="selftest@example.com", password="self-test-password-1"))
+        for name, step in steps:
+            failures_before = len(check.failures)
+            check.run(name, step)
+            if len(check.failures) > failures_before:
+                return
     finally:
         local_server.stop()
 
